@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window & Door App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background:#eef2f7; padding:15px; max-width:520px; margin:auto; padding-bottom:30px; }
+h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+.card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+h3 { font-size:18px; color:#333; margin-bottom:12px; border-bottom:2px solid #eee; padding-bottom:5px; }
+.row { display:flex; gap:8px; margin-bottom:10px; }
+.row input, .row select, .row textarea { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; width:100%; margin-bottom:0; outline:none; }
+.row textarea { height:60px; resize:none; }
+button.action-btn { width:100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px; }
+.btn-add { background:#1a237e; color:#fff; }
+.btn-save { background:#2e7d32; color:#fff; font-size:20px; padding:16px; }
+.btn-img { background:#ff9800; color:#fff; }
+.btn-clear { background:#ffebee; color:#c62828; }
+.btn-copy { background:#4caf50; color:#fff; }
+.btn-design { background:#9c27b0; color:#fff; }
+.btn-cust { background:#e91e63; color:#fff; }
+.btn-back { background:#555; color:#fff; }
+.btn-home { background:#1a237e; color:#fff; font-size:20px; padding:20px; }
+
+.category-tabs { display:flex; gap:10px; margin-bottom:15px; }
+.cat-btn { flex:1; padding:12px; font-size:16px; font-weight:bold; background:#fff; color:#555; border:2px solid #ccc; border-radius:10px; cursor:pointer; }
+.cat-btn.active { background:#1a237e; color:#fff; border-color:#1a237e; }
+
+.diary-paper { background-color:#fff; background-image:repeating-linear-gradient(#e0e0e0 0px,#e0e0e0 1px,transparent 1px,transparent 40px); border:1px solid #ccc; border-radius:8px; overflow:hidden; }
+.diary-row { display:flex; justify-content:space-between; align-items:center; min-height:40px; line-height:40px; font-size:18px; font-weight:600; color:#222; padding:0 15px; font-family:'Courier New', Courier, monospace; border-bottom:1px dashed #eee; }
+.diary-row span:last-child { color:#1a237e; }
+
+.win-list-item { display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee; font-size:15px; font-weight:bold; font-family:'Courier New', Courier, monospace; }
+.w-col { flex:1; text-align:center; }
+.w-col:first-child { text-align:left; }
+.w-col:last-child { text-align:right; color:#2e7d32; font-size:18px; }
+.header-row { background:#f8f9fa; font-size:13px; color:#555; border-bottom:2px solid #ccc; }
+
+.grand-total-card { background:#e8f5e9; border:2px solid #2e7d32; border-radius:12px; padding:20px; text-align:center; margin-bottom:15px; }
+.grand-total-card h2 { color:#2e7d32; font-size:20px; margin-bottom:5px; }
+.grand-total-card .total-number { font-size:36px; font-weight:bold; color:#1b5e20; }
+
+#designPage, #customerPage, #homeScreen, #savedListScreen, #projectDetailsScreen, #calculatorScreen { display:none; }
+.canvas-container { background:#fff; border:2px dashed #9c27b0; border-radius:12px; margin-bottom:15px; position:relative; background-image:linear-gradient(#f0f0f0 1px,transparent 1px),linear-gradient(90deg,#f0f0f0 1px,transparent 1px); background-size:20px 20px; }
+canvas { display:block; width:100%; height:400px; touch-action:none; cursor:crosshair; }
+.design-controls { display:flex; gap:10px; }
+.design-controls button { flex:1; }
+#custDisplay { display:none; border:2px solid #1a237e; border-radius:8px; padding:12px; margin-bottom:12px; background:#fff; font-family:'Courier New', Courier, monospace; font-size:14px; line-height:1.6; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+#custDisplay h3 { text-align:center; color:#1a237e; margin-bottom:8px; border-bottom:2px dashed #ccc; padding-bottom:4px; font-size:16px; }
+
+.saved-item { background:#fff; padding:15px; border-radius:8px; margin-bottom:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); border-left:5px solid #1a237e; cursor:pointer; font-size:18px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; }
+.saved-item span { font-size:14px; color:#666; font-weight:normal; }
+</style>
+</head>
+<body>
+<!-- 1. HOME SCREEN -->
+<div id="homeScreen">
+    <h1>🏠 Window & Door App</h1>
+    <button class="action-btn btn-home" onclick="showCreateList()">➕ Create List (Naya Kaam)</button>
+    <button class="action-btn btn-home" style="background:#ff9800;" onclick="openSavedList()">📁 Saved Lists (Purane Kaam)</button>
+</div>
+
+<!-- 2. SAVED LIST SCREEN -->
+<div id="savedListScreen">
+    <h1>📁 Saved Lists</h1>
+    <div id="savedProjectsList" style="margin-bottom:15px;"></div>
+    <button class="action-btn btn-back" onclick="showHome()">⬅️ Back to Home</button>
+</div>
+
+<!-- 3. PROJECT DETAILS SCREEN -->
+<div id="projectDetailsScreen">
+    <h1 id="projectTitle">📋 Details</h1>
+    <button class="action-btn btn-add" onclick="openCategory('windows')">1. 📝 Size List (Windows/Doors)</button>
+    <button class="action-btn btn-design" onclick="openDesignPage()">2. 🎨 Design Draw</button>
+    <button class="action-btn btn-cust" onclick="openCustPage()">3. 👤 Personal Details</button>
+    <button class="action-btn btn-back" onclick="openSavedList()">⬅️ Back to Saved Lists</button>
+</div>
+
+<!-- 4. CALCULATOR / SIZE LIST SCREEN -->
+<div id="calculatorScreen">
+    <h1 id="mainTitle" style="font-size:20px;">🪟 Windows</h1>
+    
+    <div class="category-tabs" id="categoryTabs">
+        <button class="cat-btn active" id="tab-windows" onclick="switchCategory('windows')">🪟 Windows</button>
+        <button class="cat-btn" id="tab-doors" onclick="switchCategory('doors')">🚪 Doors</button>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:10px;">
+        <button class="action-btn btn-back" style="width:50%; padding:10px;" id="backBtn" onclick="handleBack()">⬅️ Back</button>
+        <button class="action-btn btn-back" style="width:50%; padding:10px; background:#e91e63;" onclick="openCustPage()">👤 Customer</button>
+    </div>
+
+    <div class="card" id="inputCard">
+        <h3>Naya Size Add Karein</h3>
+        <div class="row"><select id="floorSelect"></select></div>
+        <div class="row">
+            <input type="number" id="width" placeholder="Width">
+            <input type="number" id="height" placeholder="Height">
+        </div>
+        <div class="row">
+            <input type="number" id="design" placeholder="D (Bahar)">
+            <input type="number" id="jaali" placeholder="J (Jaali)">
+        </div>
+        <button class="action-btn btn-add" onclick="addWindow()">➕ Add Karein</button>
+    </div>
+
+    <div id="captureArea">
+        <div id="custDisplay"></div>
+        <div id="floorsContainer"></div>
+    </div>
+
+    <button class="action-btn" style="background:#00bcd4; color:white;" onclick="addNextFloor()">➕ Next Floor Add Karein</button>
+
+    <div class="grand-total-card" id="grandTotalSection" style="display:none;">
+        <h2 id="grandTotalTitle">🏢 Total All Windows</h2>
+        <div class="total-number" id="grandTotalCount">0</div>
+    </div>
+
+    <div class="card" id="actionSection" style="display:none;">
+        <button class="action-btn btn-img" id="downloadBtn" onclick="downloadImage()">📸 Image Banayein</button>
+        <button class="action-btn btn-copy" onclick="copyForAI()">📋 Copy Sizes for AI</button>
+        <button class="action-btn btn-clear" onclick="clearAll()">🗑️ Clear Current List Data</button>
+    </div>
+</div>
+
+<!-- DESIGN PAGE -->
+<div id="designPage">
+    <h1>🎨 Window Design</h1>
+    <div class="canvas-container"><canvas id="designCanvas"></canvas></div>
+    <div class="design-controls">
+        <button class="action-btn" style="background:#f44336; color:white;" onclick="undoLastLine()">↩️ Undo</button>
+        <button class="action-btn" style="background:#c62828; color:white;" onclick="clearCanvas()">🗑️ Clear</button>
+    </div>
+    <button class="action-btn btn-copy" onclick="autoFixLines()">✨ Auto Fix Frame</button>
+    <button class="action-btn btn-img" onclick="downloadDesign()">📸 Save Design Image</button>
+    <button class="action-btn btn-back" onclick="closeDesignPage()">⬅️ Back</button>
+</div>
+
+<!-- CUSTOMER DETAILS PAGE -->
+<div id="customerPage">
+    <h1>👤 Customer Details</h1>
+    <div class="card">
+        <div class="row"><input type="text" id="cName" placeholder="Customer Name"></div>
+        <div class="row"><input type="tel" id="cMobile" placeholder="Mobile Number"></div>
+        <div class="row"><textarea id="cAddress" placeholder="Address"></textarea></div>
+        <div class="row"><input type="date" id="cDate"></div>
+        <div class="row">
+            <input type="number" id="cTotal" placeholder="Total Amount" oninput="calcRem()">
+            <input type="number" id="cAdv" placeholder="Advance" oninput="calcRem()">
+            <input type="number" id="cRem" placeholder="Remaining" readonly style="background:#f0f0f0">
+        </div>
+        <div class="row"><textarea id="cRemarks" placeholder="Remarks"></textarea></div>
+        <button class="action-btn btn-save" onclick="saveCust()">💾 Save Details</button>
+        <button class="action-btn btn-back" onclick="closeCustPage()">⬅️ Back</button>
+    </div>
+</div>
+<script>
+let projects = JSON.parse(localStorage.getItem('savedProjects') || '[]');
+let activeProjectIndex = -1; 
+let currentCategory = 'windows';
+let appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }] };
+let cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+let projectName = "";
+let isCreateMode = false; // Check karega ki naya bana rahe hain ya purana dekh rahe hain
+
+function showScreen(id) {
+    document.querySelectorAll('body > div').forEach(d => d.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+}
+function showHome() { showScreen('homeScreen'); }
+
+function showCreateList() {
+    activeProjectIndex = -1;
+    isCreateMode = true;
+    projectName = prompt("Is naye kaam ka naam kya rakhein? (Jaise: Sharma Ji Ka Ghar)");
+    if(!projectName) return;
+    
+    appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }] };
+    cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+    
+    switchCategory('windows');
+    document.getElementById('backBtn').innerHTML = "💾 Save & Back";
+    showScreen('calculatorScreen');
+}
+
+function openSavedList() {
+    const listDiv = document.getElementById('savedProjectsList');
+    if (projects.length === 0) {
+        listDiv.innerHTML = "<p style='text-align:center; color:#666;'>Abhi koi list save nahi ki gayi hai.</p>";
+    } else {
+        listDiv.innerHTML = projects.map((p, index) => `
+            <div class="saved-item" onclick="openProject(${index})">
+                <div>📁 ${p.name}</div>
+                <span>View</span>
+            </div>
+        `).join('');
+    }
+    showScreen('savedListScreen');
+}
+
+function openProject(index) {
+    activeProjectIndex = index;
+    isCreateMode = false;
+    projectName = projects[index].name;
+    appData = JSON.parse(JSON.stringify(projects[index].data));
+    cData = projects[index].cData;
+    document.getElementById('projectTitle').innerHTML = `📋 ${projectName}`;
+    showScreen('projectDetailsScreen');
+}
+
+function openCategory(cat) {
+    switchCategory(cat);
+    document.getElementById('backBtn').innerHTML = "⬅️ Back";
+    showScreen('calculatorScreen');
+}
+
+function switchCategory(cat) {
+    currentCategory = cat;
+    document.getElementById('tab-windows').classList.remove('active');
+    document.getElementById('tab-doors').classList.remove('active');
+    document.getElementById('tab-' + cat).classList.add('active');
+    
+    let title = cat === 'windows' ? '🪟 Windows' : '🚪 Doors';
+    document.getElementById('mainTitle').innerHTML = `${title} - ${projectName}`;
+    document.getElementById('grandTotalTitle').innerHTML = `🏢 Total All ${cat === 'windows' ? 'Windows' : 'Doors'}`;
+    
+    renderDropdown();
+    renderCustDisplay();
+    render();
+}
+
+function handleBack() {
+    if (isCreateMode) {
+        saveAndGoBack();
+    } else {
+        showScreen('projectDetailsScreen');
+    }
+}
+
+function saveAndGoBack() {
+    if (activeProjectIndex === -1) {
+        projects.push({ name: projectName, data: appData, cData: cData });
+    } else {
+        projects[activeProjectIndex].data = appData;
+        projects[activeProjectIndex].cData = cData;
+    }
+    localStorage.setItem('savedProjects', JSON.stringify(projects));
+    alert("✅ List Saved Successfully!");
+    
+    if(isCreateMode) showHome();
+    else openProject(activeProjectIndex);
+}
+
+function renderDropdown() {
+    const select = document.getElementById('floorSelect');
+    select.innerHTML = '';
+    appData[currentCategory].forEach(f => {
+        const option = document.createElement('option');
+        option.value = f.id;
+        option.text = `List ${f.id} (Floor ${f.id})`;
+        select.appendChild(option);
+    });
+    select.value = appData[currentCategory][appData[currentCategory].length - 1].id;
+}
+
+function addNextFloor() {
+    const floors = appData[currentCategory];
+    const nextId = floors.length + 1;
+    floors.push({ id: nextId, items: [] });
+    renderDropdown();
+    document.getElementById('floorSelect').value = nextId;
+    render();
+}
+
+function addWindow() {
+    const floorId = parseInt(document.getElementById('floorSelect').value);
+    const floor = appData[currentCategory].find(f => f.id === floorId);
+    const width = parseFloat(document.getElementById('width').value) || 0;
+    const height = parseFloat(document.getElementById('height').value) || 0;
+    const d = parseFloat(document.getElementById('design').value) || 0;
+    const j = parseFloat(document.getElementById('jaali').value) || 0;
+
+    if (!height || !width) return alert('Width aur Height daalein!');
+    let qty = d + j;
+    if (qty === 0) qty = 1;
+
+    const existingIndex = floor.items.findIndex(w => w.height === height && w.width === width);
+    if (existingIndex !== -1) {
+        floor.items[existingIndex].d += d;
+        floor.items[existingIndex].j += j;
+        floor.items[existingIndex].count += qty;
+    } else {
+        floor.items.push({ width, height, d, j, count: qty });
+    }
+
+    document.getElementById('width').value = '';
+    document.getElementById('height').value = '';
+    document.getElementById('design').value = '';
+    document.getElementById('jaali').value = '';
+    render();
+}
+
+function clearAll() {
+    if (confirm(`Clear all data for ${currentCategory}?`)) {
+        appData[currentCategory] = [{ id: 1, items: [] }];
+        renderDropdown();
+        render();
+    }
+}
+
+function render() {
+    const floors = appData[currentCategory];
+    const floorsContainer = document.getElementById('floorsContainer');
+    const actionSection = document.getElementById('actionSection');
+    const grandTotalSection = document.getElementById('grandTotalSection');
+
+    let totalItemsCount = 0;
+    floors.forEach(f => totalItemsCount += f.items.length);
+
+    if (totalItemsCount === 0) {
+        floorsContainer.innerHTML = '';
+        actionSection.style.display = 'none';
+        grandTotalSection.style.display = 'none';
+        return;
+    }
+
+    let floorsHtml = '';
+    let overallTotal = 0;
+
+    floors.forEach(floor => {
+        if (floor.items.length === 0) return;
+        let floorTotal = 0;
+        floor.items.forEach(w => floorTotal += w.count);
+        overallTotal += floorTotal;
+
+        floorsHtml += `<div class="card" style="margin-bottom:12px;">
+            <h3>📝 Total Hisaab / List ${floor.id}</h3>
+            <div class="diary-paper">
+                <div class="win-list-item header-row">
+                    <div class="w-col">W</div><div class="w-col">H</div><div class="w-col">D</div><div class="w-col">J</div><div class="w-col">Qty</div>
+                </div>`;
+        
+        floor.items.forEach(w => {
+            floorsHtml += `<div class="win-list-item">
+                <div class="w-col">${w.width}</div><div class="w-col">${w.height}</div>
+                <div class="w-col">${w.d || '-'}</div><div class="w-col">${w.j || '-'}</div>
+                <div class="w-col">x${w.count}</div>
+            </div>`;
+        });
+
+        floorsHtml += `<div class="win-list-item" style="background:#e8f5e9; border-top:2px solid #ccc;">
+            <div class="w-col" style="text-align:left; font-weight:bold; color:#2e7d32;">Total List ${floor.id}</div>
+            <div class="w-col" style="text-align:right; font-weight:bold; font-size:18px; color:#2e7d32;">${floorTotal}</div>
+        </div></div></div>`;
+    });
+
+    floorsContainer.innerHTML = floorsHtml;
+    grandTotalSection.style.display = 'block';
+    document.getElementById('grandTotalCount').textContent = overallTotal;
+    actionSection.style.display = 'block';
+}
+
+// Customer Logic
+function openCustPage() {
+    document.getElementById('cName').value = cData.name || '';
+    document.getElementById('cMobile').value = cData.mobile || '';
+    document.getElementById('cAddress').value = cData.address || '';
+    document.getElementById('cDate').value = cData.date || new Date().toISOString().split('T')[0];
+    document.getElementById('cTotal').value = cData.total || '';
+    document.getElementById('cAdv').value = cData.adv || '';
+    document.getElementById('cRem').value = cData.rem || '';
+    document.getElementById('cRemarks').value = cData.remarks || '';
+    showScreen('customerPage');
+}
+
+function closeCustPage() {
+    renderCustDisplay();
+    if (isCreateMode || document.getElementById('calculatorScreen').style.display === 'block') {
+        showScreen('calculatorScreen');
+    } else {
+        showScreen('projectDetailsScreen');
+    }
+}
+
+function calcRem() {
+    let t = parseFloat(document.getElementById('cTotal').value) || 0;
+    let a = parseFloat(document.getElementById('cAdv').value) || 0;
+    document.getElementById('cRem').value = (t - a).toFixed(2);
+}
+
+function saveCust() {
+    cData = {
+        name: document.getElementById('cName').value, mobile: document.getElementById('cMobile').value,
+        address: document.getElementById('cAddress').value, date: document.getElementById('cDate').value,
+        total: document.getElementById('cTotal').value, adv: document.getElementById('cAdv').value,
+        rem: document.getElementById('cRem').value, remarks: document.getElementById('cRemarks').value
+    };
+    renderCustDisplay();
+    closeCustPage();
+}
+
+function renderCustDisplay() {
+    const d = document.getElementById('custDisplay');
+    if (!cData.name && !cData.mobile && !cData.total) { d.style.display = 'none'; return; }
+    let html = `<h3>Customer Details</h3>`;
+    if (cData.name) html += `<div><b>Name:</b> ${cData.name}</div>`;
+    if (cData.mobile) html += `<div><b>Mobile:</b> ${cData.mobile}</div>`;
+    if (cData.address) html += `<div><b>Address:</b> ${cData.address}</div>`;
+    if (cData.date) html += `<div><b>Date:</b> ${cData.date}</div>`;
+    if (cData.total || cData.adv || cData.rem) {
+        html += `<div style="margin-top:4px; border-top:1px dashed #ccc; padding-top:4px;"><b>Total:</b> ₹${cData.total || 0} | <b>Adv:</b> ₹${cData.adv || 0} | <b>Rem:</b> <span style="color:#c62828; font-weight:bold;">₹${cData.rem || 0}</span></div>`;
+    }
+    if (cData.remarks) html += `<div style="margin-top:4px;"><b>Remarks:</b> ${cData.remarks}</div>`;
+    d.innerHTML = html; d.style.display = 'block';
+}
+
+function downloadImage() {
+    const captureArea = document.getElementById('captureArea');
+    const btn = document.getElementById('downloadBtn');
+    btn.innerHTML = "⏳..."; btn.disabled = true;
+    setTimeout(() => {
+        html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `${projectName}-${currentCategory}.jpg`;
+            link.href = canvas.toDataURL("image/jpeg", 0.9);
+            link.click();
+            btn.innerHTML = "📸 Image Banayein"; btn.disabled = false;
+        });
+    }, 100);
+}
+
+function copyForAI() {
+    const floors = appData[currentCategory];
+    let heightTotals = {}, widthTotals = {};
+    floors.forEach(floor => {
+        floor.items.forEach(w => {
+            let hPlus1 = w.height + 1;
+            heightTotals[hPlus1] = (heightTotals[hPlus1] || 0) + (w.count * 2);
+            widthTotals[w.width] = (widthTotals[w.width] || 0) + (w.count * 2);
+        });
+    });
+    let sizeList = [];
+    for (let h in heightTotals) sizeList.push(`${h}" x ${heightTotals[h]}`);
+    for (let w in widthTotals) sizeList.push(`${w}" x ${widthTotals[w]}`);
+    if (sizeList.length === 0) return alert('Koi data nahi hai!');
+    
+    // Yahan AI prompt update kiya gaya hai taaki pata chale Windows hai ya Doors
+    const promptText = `You are a wood cutting-stock optimizer for ${currentCategory.toUpperCase()}. Stock lengths: 120", 144".\nRules: 0 waste, 18"/17" filler, -0.5" adjust.\nSizes:\n${sizeList.join(', ')}`;
+    navigator.clipboard.writeText(promptText).then(() => alert(`✅ Copied! ${currentCategory.toUpperCase()} ka data copy ho gaya.`));
+}
+
+// Design Logic
+const canvas = document.getElementById('designCanvas');
+const ctx = canvas.getContext('2d');
+let isDrawing = false, startX = 0, startY = 0, currentPoints = [], savedLines = [];
+
+function openDesignPage() { setTimeout(() => { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; redrawCanvas(); }, 50); showScreen('designPage'); }
+function closeDesignPage() { if (isCreateMode || document.getElementById('calculatorScreen').style.display === 'block') showScreen('calculatorScreen'); else showScreen('projectDetailsScreen'); }
+function getMousePos(e) { const rect = canvas.getBoundingClientRect(); return { x: e.clientX - rect.left, y: e.clientY - rect.top }; }
+
+canvas.addEventListener('pointerdown', (e) => { isDrawing = true; const pos = getMousePos(e); startX = pos.x; startY = pos.y; currentPoints = [{ x: startX, y: startY }]; });
+canvas.addEventListener('pointermove', (e) => { if (!isDrawing) return; const pos = getMousePos(e); currentPoints.push(pos); redrawCanvas(); });
+canvas.addEventListener('pointerup', (e) => {
+    if (!isDrawing) return; isDrawing = false;
+    if (currentPoints.length < 2) { currentPoints = []; redrawCanvas(); return; }
+    const start = currentPoints[0]; const end = currentPoints[currentPoints.length - 1];
+    const dx = Math.abs(end.x - start.x); const dy = Math.abs(end.y - start.y);
+    let pathLength = 0; for (let i = 1; i < currentPoints.length; i++) pathLength += Math.hypot(currentPoints[i].x - currentPoints[i-1].x, currentPoints[i].y - currentPoints[i-1].y);
+    const straightDist = Math.hypot(dx, dy);
+    let newShape;
+    if (pathLength > straightDist * 1.2 && straightDist > 40) newShape = { type: 'curve', points: [...currentPoints] };
+    else {
+        if (dx > dy) newShape = { type: 'line', x1: start.x, y1: start.y, x2: end.x, y2: start.y };
+        else newShape = { type: 'line', x1: start.x, y1: start.y, x2: start.x, y2: end.y };
+    }
+    savedLines.push(newShape); currentPoints = []; redrawCanvas();
+});
+
+function undoLastLine() { savedLines.pop(); redrawCanvas(); }
+function clearCanvas() { savedLines = []; currentPoints = []; redrawCanvas(); }
+
+function autoFixLines() {
+    if (savedLines.length === 0) return alert("Pehle koi design banayein!");
+    const GRID = 20; const snap = (val) => Math.round(val / GRID) * GRID; const SNAP_THRESHOLD = 40; 
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    savedLines.forEach(shape => {
+        if (shape.type === 'line') { minX = Math.min(minX, shape.x1, shape.x2); maxX = Math.max(maxX, shape.x1, shape.x2); minY = Math.min(minY, shape.y1, shape.y2); maxY = Math.max(maxY, shape.y1, shape.y2); }
+        else if (shape.type === 'curve') { shape.points.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }); }
+    });
+    minX = snap(minX); maxX = snap(maxX); minY = snap(minY); maxY = snap(maxY);
+    savedLines = savedLines.map(shape => {
+        if (shape.type === 'line') {
+            let isHorizontal = Math.abs(shape.x2 - shape.x1) > Math.abs(shape.y2 - shape.y1);
+            let constCoord = isHorizontal ? snap((shape.y1 + shape.y2) / 2) : snap((shape.x1 + shape.x2) / 2);
+            let p1 = { x: shape.x1, y: shape.y1 }; let p2 = { x: shape.x2, y: shape.y2 };
+            if (isHorizontal) {
+                p1.y = constCoord; p2.y = constCoord;
+                let isOuterY = Math.abs(constCoord - minY) < SNAP_THRESHOLD || Math.abs(constCoord - maxY) < SNAP_THRESHOLD;
+                if (isOuterY) { if (Math.abs(p1.x - minX) + Math.abs(p2.x - maxX) < Math.abs(p1.x - maxX) + Math.abs(p2.x - minX)) { p1.x = minX; p2.x = maxX; } else { p1.x = maxX; p2.x = minX; } }
+                else { p1.x = snap(p1.x); p2.x = snap(p2.x); }
+            } else {
+                p1.x = constCoord; p2.x = constCoord;
+                let isOuterX = Math.abs(constCoord - minX) < SNAP_THRESHOLD || Math.abs(constCoord - maxX) < SNAP_THRESHOLD;
+                if (isOuterX) { if (Math.abs(p1.y - minY) + Math.abs(p2.y - maxY) < Math.abs(p1.y - maxY) + Math.abs(p2.y - minY)) { p1.y = minY; p2.y = maxY; } else { p1.y = maxY; p2.y = minY; } }
+                else { p1.y = snap(p1.y); p2.y = snap(p2.y); }
+            }
+            return { type: 'line', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
+        } else if (shape.type === 'curve') {
+            let newPoints = [...shape.points]; let start = newPoints[0]; let end = newPoints[newPoints.length - 1];
+            const snapCurvePoint = (pt) => { let x = snap(pt.x), y = snap(pt.y); if (Math.abs(x - minX) < SNAP_THRESHOLD) x = minX; if (Math.abs(x - maxX) < SNAP_THRESHOLD) x = maxX; if (Math.abs(y - minY) < SNAP_THRESHOLD) y = minY; if (Math.abs(y - maxY) < SNAP_THRESHOLD) y = maxY; return { x, y }; };
+            newPoints[0] = snapCurvePoint(start); newPoints[newPoints.length - 1] = snapCurvePoint(end);
+            return { type: 'curve', points: newPoints };
+        }
+        return shape;
+    });
+    redrawCanvas(); alert("✨ Frame Fix ho gaya!");
+}
+
+function drawSmoothCurve(points) {
+    if (points.length < 2) return; ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length - 1; i++) { const xc = (points[i].x + points[i + 1].x) / 2; const yc = (points[i].y + points[i + 1].y) / 2; ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc); }
+    ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y); ctx.stroke();
+}
+
+function redrawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.strokeStyle = '#1a237e'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    savedLines.forEach(shape => {
+        if (shape.type === 'line') { ctx.beginPath(); ctx.moveTo(shape.x1, shape.y1); ctx.lineTo(shape.x2, shape.y2); ctx.stroke(); }
+        else if (shape.type === 'curve') drawSmoothCurve(shape.points);
+    });
+    if (isDrawing && currentPoints.length > 0) { ctx.strokeStyle = '#9c27b0'; ctx.beginPath(); ctx.moveTo(currentPoints[0].x, currentPoints[0].y); for (let i = 1; i < currentPoints.length; i++) ctx.lineTo(currentPoints[i].x, currentPoints[i].y); ctx.stroke(); }
+}
+
+function downloadDesign() {
+    if (savedLines.length === 0) return alert("Pehle koi design banayein!");
+    const tempCanvas = document.createElement('canvas'); tempCanvas.width = canvas.width; tempCanvas.height = canvas.height;
+    const tCtx = tempCanvas.getContext('2d'); tCtx.fillStyle = "#ffffff"; tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height); tCtx.drawImage(canvas, 0, 0);
+    const link = document.createElement('a'); link.download = 'Window-Design.jpg'; link.href = tempCanvas.toDataURL("image/jpeg", 0.9); link.click();
+}
+
+showHome();
+</script>
+</body>
+</html>
